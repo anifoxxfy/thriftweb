@@ -1,0 +1,100 @@
+<!DOCTYPE html>
+<html lang="en">
+<head>
+  <meta charset="UTF-8" />
+  <meta name="viewport" content="width=device-width, initial-scale=1.0, viewport-fit=cover" />
+  <title>GRAILCLUB · Curated Thrift &amp; Streetwear Marketplace</title>
+  <link rel="preconnect" href="https://fonts.googleapis.com" />
+  <link rel="preconnect" href="https://fonts.gstatic.com" crossorigin />
+  <link href="https://fonts.googleapis.com/css2?family=Space+Grotesk:wght@400;500;600;700&family=Space+Mono:wght@400;700&family=Syne:wght@700;800&display=swap" rel="stylesheet" />
+  <link rel="stylesheet" href="/static/css/styles.css" />
+</head>
+<body>
+  <div class="platform-bg" aria-hidden="true"></div>
+
+  <div class="app-shell">
+    <!-- Mac-Style Sticky Top Navigation -->
+    <header class="topbar mac-panel">
+      <div class="topbar-row">
+        <!-- Top-Left Platform Logo: Press & Hold to Open Customer Account -->
+        <button
+          id="logoHoldBtn"
+          class="logo-hold-btn"
+          title="Press &amp; hold to open Account (or Alt+Click)"
+          aria-label="Platform Logo — Hold to open Customer Account"
+        >
+          <span class="logo-ring-wrap">
+            <svg class="logo-ring-svg" viewBox="0 0 44 44">
+              <circle class="logo-ring-circle" id="logoRingCircle" cx="22" cy="22" r="20"></circle>
+            </svg>
+            <span class="logo-mark">GC</span>
+          </span>
+          <span class="logo-text">
+            <span class="logo-brand">GRAILCLUB</span>
+            <span class="logo-hint">Hold for Account</span>
+          </span>
+        </button>
+
+        <!-- Prominent Search Bar (Center to Right) + 3 Filter Selectors -->
+        <div class="search-bar-wrap">
+          <span aria-hidden="true">🔍</span>
+          <input
+            id="globalSearchInput"
+            class="search-input"
+            type="search"
+            placeholder="Search grails, y2k, Carhartt, tees..."
+          />
+          <div class="search-filters">
+            <select id="filterGender" class="filter-select" aria-label="Filter by Gender">
+              <option value="">Gender</option>
+              <option value="Men">Men</option>
+              <option value="Women">Women</option>
+            </select>
+            <select id="filterCategory" class="filter-select" aria-label="Filter by Category">
+              <option value="">Category</option>
+            </select>
+            <select id="filterSize" class="filter-select" aria-label="Filter by Size">
+              <option value="">Size</option>
+            </select>
+          </div>
+        </div>
+
+        <!-- Mode Switcher & Shopping Bag -->
+        <div class="topbar-actions">
+          <div class="segmented" role="tablist" aria-label="Workspace View">
+            <button id="modeCustomerBtn" class="segmented-btn active">Shop</button>
+            <button id="modeSellerBtn" class="segmented-btn">Seller</button>
+          </div>
+          <button id="openBagBtn" class="btn btn-primary btn-sm">
+            🛍️ Bag (<span id="bagCount">0</span>)
+          </button>
+        </div>
+      </div>
+    </header>
+
+    <!-- Main Dynamic Viewport -->
+    <main id="mainView"></main>
+
+    <!-- Section 3: Clean Footer & Socials -->
+    <footer class="footer mac-panel">
+      <div>
+        <strong style="font-size:15px;">GRAILCLUB · Community Thrift &amp; Archive</strong>
+        <div style="font-size:12px; color:var(--text-muted); margin-top:4px;">
+          Curated by friends &amp; collectors · Free tracked domestic shipping
+        </div>
+      </div>
+      <div style="display:flex; gap:10px; flex-wrap:wrap; justify-content:center;">
+        <a class="btn btn-ghost btn-sm" href="https://instagram.com" target="_blank" rel="noopener">📸 Instagram</a>
+        <button class="btn btn-ghost btn-sm" id="footerHelpBtn">💬 Contact &amp; Help</button>
+        <a class="btn btn-ghost btn-sm" href="mailto:community@grailclub.in">✉️ community@grailclub.in</a>
+      </div>
+    </footer>
+  </div>
+
+  <!-- Drawers & Modals Root -->
+  <div id="overlayRoot"></div>
+  <div id="toastRoot" class="toast hidden"></div>
+
+  <script type="module" src="/static/js/app.js"></script>
+</body>
+</html>

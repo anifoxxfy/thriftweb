@@ -1,0 +1,25 @@
+<svg xmlns="http://www.w3.org/2000/svg" viewBox="0 0 600 720" width="600" height="720">
+  <defs>
+    <linearGradient id="g_cargo_parachute_pant_0" x1="0%" y1="0%" x2="100%" y2="100%">
+      <stop offset="0%" stop-color="#1a2e2b"/>
+      <stop offset="100%" stop-color="#0f0f14"/>
+    </linearGradient>
+    <pattern id="grid_cargo_parachute_pant_0" width="32" height="32" patternUnits="userSpaceOnUse">
+      <path d="M 32 0 L 0 0 0 32" fill="none" stroke="#2dd4bf" stroke-opacity="0.12" stroke-width="1"/>
+    </pattern>
+  </defs>
+  <rect width="600" height="720" fill="url(#g_cargo_parachute_pant_0)"/>
+  <rect width="600" height="720" fill="url(#grid_cargo_parachute_pant_0)"/>
+  <circle cx="180" cy="220" r="140" fill="#2dd4bf" fill-opacity="0.16"/>
+  <circle cx="430" cy="470" r="110" fill="#f0fdfa" fill-opacity="0.08"/>
+  <g transform="translate(150, 155)" stroke="#f0fdfa" stroke-width="3" fill="none" stroke-linecap="round" stroke-linejoin="round">
+    <path d="M 75 40 L 125 20 Q 150 45 175 20 L 225 40 L 275 110 L 235 145 L 210 115 L 210 310 L 90 310 L 90 115 L 65 145 L 25 110 Z" fill="#2dd4bf" fill-opacity="0.15"/>
+    <path d="M 125 20 Q 150 55 175 20" stroke="#2dd4bf" stroke-width="4"/>
+    <line x1="90" y1="280" x2="210" y2="280" stroke-dasharray="6 6" stroke-opacity="0.6"/>
+  </g>
+  <rect x="32" y="32" width="270" height="34" rx="17" fill="#2dd4bf" fill-opacity="0.22" stroke="#2dd4bf" stroke-opacity="0.5"/>
+  <text x="50" y="54" font-family="system-ui, -apple-system, sans-serif" font-size="13" font-weight="700" letter-spacing="1.2" fill="#f0fdfa">01 · FRONT SILHOUETTE</text>
+  <text x="36" y="615" font-family="system-ui, -apple-system, sans-serif" font-size="24" font-weight="800" fill="#f0fdfa">Olive Parachute Utility Cargo Pa</text>
+  <text x="36" y="648" font-family="system-ui, -apple-system, sans-serif" font-size="15" font-weight="500" fill="#2dd4bf">Women · Cargo · Size 28</text>
+  <text x="564" y="688" text-anchor="end" font-family="monospace" font-size="13" fill="#f0fdfa" fill-opacity="0.6">FRAME 1/10 · ARCHIVE VERIFIED</text>
+</svg>

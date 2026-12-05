@@ -14,6 +14,7 @@ from sqlalchemy import (
 )
 from sqlalchemy.orm import relationship
 from app.database import Base
+from app.media import resolve
 
 
 def utcnow():
@@ -56,7 +57,7 @@ class Seller(Base):
             "slug": self.slug,
             "store_name": self.store_name,
             "bio": self.bio or "",
-            "pfp_url": self.pfp_url or "",
+            "pfp_url": resolve(self.pfp_url or ""),
             "phone": self.phone or "",
             "pending_payout": round(self.pending_payout or 0.0, 2),
             "total_payouts": round(self.total_payouts or 0.0, 2),
@@ -101,7 +102,7 @@ class Customer(Base):
             "name": self.name,
             "email": self.email or "",
             "phone": self.phone or "",
-            "pfp_url": self.pfp_url or "",
+            "pfp_url": resolve(self.pfp_url or ""),
             "shipping_address": self.shipping_address or "",
             "saved_addresses": _loads(self.saved_addresses_json, []),
             "size_preferences": _loads(self.size_preferences_json, {}),
@@ -143,7 +144,7 @@ class Listing(Base):
     bids = relationship("Bid", back_populates="listing", cascade="all, delete-orphan")
 
     def to_dict(self):
-        photos = _loads(self.photos_json, [])
+        photos = [resolve(p) for p in _loads(self.photos_json, [])]
         primary_idx = self.primary_photo_index or 0
         if primary_idx >= len(photos):
             primary_idx = 0
@@ -163,7 +164,7 @@ class Listing(Base):
             "seller_id": self.seller_id,
             "seller_name": self.seller.store_name if self.seller else "Curated Store",
             "seller_slug": self.seller.slug if self.seller else "store",
-            "seller_pfp": self.seller.pfp_url if self.seller else "",
+            "seller_pfp": resolve(self.seller.pfp_url) if self.seller else "",
             "title": self.title,
             "is_rare_grail": bool(self.is_rare_grail),
             "gender": self.gender,
@@ -188,7 +189,7 @@ class Listing(Base):
             "photos": photos,
             "primary_photo_index": primary_idx,
             "cover_photo": photos[primary_idx] if photos else "",
-            "video_url": self.video_url,
+            "video_url": resolve(self.video_url),
             "status": self.status,
             "drop_id": self.drop_id,
             "created_at": self.created_at.isoformat() if self.created_at else None,
@@ -251,7 +252,10 @@ class Order(Base):
             "customer_phone": self.customer_phone,
             "customer_email": self.customer_email,
             "shipping_address": self.shipping_address,
-            "items": _loads(self.items_json, []),
+            "items": [
+                {**item, "photo": resolve(item.get("photo", ""))} if isinstance(item, dict) else item
+                for item in _loads(self.items_json, [])
+            ],
             "total_quantity": self.total_quantity,
             "total_amount": round(self.total_amount or 0.0, 2),
             "status": self.status,
@@ -337,7 +341,7 @@ class CommunitySpotlight(Base):
             "instagram_url": self.instagram_url,
             "look_title": self.look_title,
             "caption": self.caption,
-            "photo_url": self.photo_url,
+            "photo_url": resolve(self.photo_url),
             "worn_item_title": self.worn_item_title,
         }
 
@@ -361,7 +365,7 @@ class PolicyDocument(Base):
             "title": self.title,
             "summary": self.summary,
             "content_html": self.content_html,
-            "pdf_url": self.pdf_url,
+            "pdf_url": resolve(self.pdf_url),
             "pdf_filename": self.pdf_filename,
             "updated_at": self.updated_at.isoformat() if self.updated_at else None,
         }

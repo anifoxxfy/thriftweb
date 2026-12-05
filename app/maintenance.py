@@ -19,15 +19,17 @@ def _photos(raw) -> list:
     return value if isinstance(value, list) else []
 
 
-def order_uses_url(db, url: str | None) -> bool:
-    if not url:
+def order_uses_url(db, value: str | None) -> bool:
+    """True if an order still shows this photo. Orders store references (media:<key>)."""
+    ref = media.normalize(value) if value else None
+    if not ref:
         return False
-    return db.query(Order.id).filter(Order.items_json.contains(url)).first() is not None
+    return db.query(Order.id).filter(Order.items_json.contains(ref)).first() is not None
 
 
 def purge_expired_photos(db) -> dict:
-    if not config.r2_configured():
-        return {"skipped": "R2 storage is not configured"}
+    if not config.storage_configured():
+        return {"skipped": "photo storage is not configured"}
     cutoff = utcnow() - timedelta(days=config.PHOTO_RETENTION_DAYS)
     rows = db.query(Listing).filter(Listing.status == "sold", Listing.updated_at < cutoff).all()
     trimmed = 0

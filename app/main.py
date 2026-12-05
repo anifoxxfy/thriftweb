@@ -1,6 +1,6 @@
 """Starlette backend for the curated thrift & grail marketplace.
 
-Data lives in Supabase Postgres, photos in Cloudflare R2, and sign-in is Google through Supabase Auth.
+Data lives in Supabase Postgres, photos in a private Backblaze B2 bucket, and sign-in is Google through Supabase Auth.
 Every route checks who is calling: customers see their own account, sellers manage their own store,
 and only the admin can upload policy PDFs.
 """
@@ -59,7 +59,15 @@ from app.models import (
     Seller,
 )
 from app.seed import seed_database
-from app.services import PaymentGatewayAdapter, get_day_key, get_week_key
+from app.services import (
+    DESCRIPTION_MAX,
+    EMAIL_RE,
+    TITLE_MAX,
+    PaymentGatewayAdapter,
+    clean_phone,
+    get_day_key,
+    get_week_key,
+)
 
 logging.basicConfig(level=logging.INFO)
 logger = logging.getLogger("thriftweb")
@@ -337,9 +345,16 @@ async def api_create_listing(request: Request):
             return err("Photo links must be secure (https) image links.", 400)
         if data.get("video_url") and not _safe_url(data.get("video_url")):
             return err("Video link must be a secure (https) link.", 400)
+        title = str(data.get("title") or "").strip()
+        description = str(data.get("description") or "")
+        if not title or len(title) > TITLE_MAX:
+            return err(f"Title is required and can be at most {TITLE_MAX} characters.", 400)
+        if len(description) > DESCRIPTION_MAX:
+            return err(f"Description can be at most {DESCRIPTION_MAX} characters.", 400)
         status = data.get("status", "active")
         if status == "active" and len(photos) < MIN_LISTING_PHOTOS:
             return err(f"Minimum {MIN_LISTING_PHOTOS} photos are required to publish a listing (received {len(photos)}).", 400)
+        photos = [media.normalize(p) for p in photos]
 
         pricing_mode = data.get("pricing_mode", "fixed")
         price = float(data.get("price") or 0)
@@ -349,7 +364,7 @@ async def api_create_listing(request: Request):
 
         item = Listing(
             seller_id=viewer.seller.id,
-            title=data["title"].strip(),
+            title=title,
             is_rare_grail=bool(data.get("is_rare_grail", False)),
             gender=data["gender"],
             category=data["category"],
@@ -360,7 +375,7 @@ async def api_create_listing(request: Request):
             waist_cm=float(data["waist_cm"]) if data.get("waist_cm") not in (None, "") else None,
             inseam_cm=float(data["inseam_cm"]) if data.get("inseam_cm") not in (None, "") else None,
             fit_notes=data.get("fit_notes", "True to size"),
-            description=data.get("description", ""),
+            description=description,
             pricing_mode=pricing_mode,
             price=price,
             original_price=None,
@@ -368,7 +383,7 @@ async def api_create_listing(request: Request):
             tags_json=json.dumps(data.get("tags") or []),
             photos_json=json.dumps(photos),
             primary_photo_index=int(data.get("primary_photo_index", 0)),
-            video_url=data.get("video_url") or None,
+            video_url=media.normalize(data.get("video_url")) or None,
             status=status,
             drop_id=_valid_drop_id(db, viewer, data.get("drop_id")),
         )
@@ -400,7 +415,15 @@ async def api_update_listing(request: Request):
         if data.get("video_url") and not _safe_url(data.get("video_url")):
             return err("Video link must be a secure (https) link.", 400)
 
+        if "title" in data:
+            title = str(data["title"] or "").strip()
+            if not title or len(title) > TITLE_MAX:
+                return err(f"Title is required and can be at most {TITLE_MAX} characters.", 400)
+        if "description" in data and len(str(data["description"] or "")) > DESCRIPTION_MAX:
+            return err(f"Description can be at most {DESCRIPTION_MAX} characters.", 400)
+
         photos = data.get("photos", _loads(item.photos_json, []))
+        photos = [media.normalize(p) for p in photos]
         status = data.get("status", item.status)
         if status == "active" and len(photos) < MIN_LISTING_PHOTOS:
             return err(f"Minimum {MIN_LISTING_PHOTOS} photos are required for an active listing.", 400)
@@ -415,11 +438,13 @@ async def api_update_listing(request: Request):
                 item.original_price = None
             item.price = new_price
 
-        for field in ("title", "gender", "category", "size", "fit_notes", "description"):
+        for field in ("gender", "category", "size", "fit_notes", "description"):
             if field in data:
                 setattr(item, field, data[field])
+        if "title" in data:
+            item.title = str(data["title"] or "").strip()
         if "video_url" in data:
-            item.video_url = data["video_url"] or None
+            item.video_url = media.normalize(data["video_url"]) or None
         if "is_rare_grail" in data:
             item.is_rare_grail = bool(data["is_rare_grail"])
         if "condition_rating" in data:
@@ -733,20 +758,37 @@ async def api_update_seller(request: Request):
         seller = db.query(Seller).filter(Seller.id == seller_id).first()
         if not seller:
             return err("Seller not found", 404)
-        if "pfp_url" in data and data["pfp_url"] and not _safe_url(data["pfp_url"]):
-            return err("Profile picture link must be a secure (https) link.", 400)
-        for field in ("store_name", "bio", "pfp_url", "phone", "bank_holder", "account_number", "ifsc_code"):
-            if field in data:
-                setattr(seller, field, data[field])
+        if "store_name" in data:
+            store_name = str(data["store_name"] or "").strip()
+            if not 1 <= len(store_name) <= 120:
+                return err("Store name must be between 1 and 120 characters.", 400)
+            seller.store_name = store_name
+        if "bio" in data:
+            if len(str(data["bio"] or "")) > 500:
+                return err("Bio can be at most 500 characters.", 400)
+            seller.bio = data["bio"] or ""
+        if "pfp_url" in data:
+            if data["pfp_url"] and not _safe_url(data["pfp_url"]):
+                return err("Profile picture link must be a secure (https) link.", 400)
+            seller.pfp_url = media.normalize(data["pfp_url"] or "")
+        if "phone" in data:
+            phone = clean_phone(data["phone"])
+            if phone is None:
+                return err("Phone number must be exactly 10 digits (you may add +91).", 400)
+            seller.phone = phone
 
         verification = None
         if any(k in data for k in ("bank_holder", "account_number", "ifsc_code")):
-            verification = PaymentGatewayAdapter.verify_bank_account(
-                seller.bank_holder or "", seller.account_number or "", seller.ifsc_code or ""
-            )
+            holder = data.get("bank_holder", seller.bank_holder)
+            account = data.get("account_number", seller.account_number)
+            ifsc = data.get("ifsc_code", seller.ifsc_code)
+            verification = PaymentGatewayAdapter.verify_bank_account(holder or "", account or "", ifsc or "")
             if not verification["verified"]:
                 db.rollback()
                 return err(verification["message"], 400)
+            seller.bank_holder = holder.strip()
+            seller.account_number = account.strip().replace(" ", "")
+            seller.ifsc_code = ifsc.strip().upper()
 
         db.commit()
         db.refresh(seller)
@@ -836,15 +878,24 @@ async def api_update_customer(request: Request):
                 return err("Name must be between 1 and 80 characters.", 400)
             customer.name = name_val
         if "phone" in data:
-            digits = "".join(ch for ch in str(data["phone"] or "") if ch.isdigit())
-            if len(digits) != 10:
-                return err("Phone number must be exactly 10 digits.", 400)
-            customer.phone = digits
-        if "pfp_url" in data and data["pfp_url"] and not _safe_url(data["pfp_url"]):
-            return err("Profile picture link must be a secure (https) link.", 400)
-        for field in ("email", "pfp_url", "shipping_address"):
-            if field in data:
-                setattr(customer, field, data[field])
+            phone = clean_phone(data["phone"])
+            if phone is None:
+                return err("Phone number must be exactly 10 digits (you may add +91).", 400)
+            customer.phone = phone
+        if "email" in data:
+            email = str(data["email"] or "").strip()
+            if not EMAIL_RE.fullmatch(email) or len(email) > 160:
+                return err("Please enter a valid email address.", 400)
+            customer.email = email
+        if "shipping_address" in data:
+            address = str(data["shipping_address"] or "").strip()
+            if not 10 <= len(address) <= 250:
+                return err("Shipping address must be between 10 and 250 characters.", 400)
+            customer.shipping_address = address
+        if "pfp_url" in data:
+            if data["pfp_url"] and not _safe_url(data["pfp_url"]):
+                return err("Profile picture link must be a secure (https) link.", 400)
+            customer.pfp_url = media.normalize(data["pfp_url"] or "")
         if "saved_addresses" in data:
             customer.saved_addresses_json = json.dumps(data["saved_addresses"])
         if "size_preferences" in data:
@@ -875,15 +926,15 @@ async def api_upload_media(request: Request):
     content = await uploaded.read()
     try:
         if kind == "video":
-            url = await run_in_threadpool(media.save_video, content, uploaded.filename or "")
+            ref = await run_in_threadpool(media.save_video, content, uploaded.filename or "")
         else:
-            url = await run_in_threadpool(media.save_image, content)
+            ref = await run_in_threadpool(media.save_image, content)
     except media.MediaError as exc:
         return err(str(exc), 400)
     except Exception:
         logger.exception("Upload failed")
         return err("Upload failed. Please try again.", 502)
-    return JSONResponse({"url": url, "kind": kind})
+    return JSONResponse({"url": media.resolve(ref), "kind": kind})
 
 
 async def api_upload_policy_pdf(request: Request):
@@ -902,13 +953,13 @@ async def api_upload_policy_pdf(request: Request):
             return err("No PDF file provided", 400)
         content = await uploaded.read()
         try:
-            url = await run_in_threadpool(media.save_pdf, content, uploaded.filename or "")
+            ref = await run_in_threadpool(media.save_pdf, content, uploaded.filename or "")
         except media.MediaError as exc:
             return err(str(exc), 400)
         except Exception:
             logger.exception("PDF upload failed")
             return err("Upload failed. Please try again.", 502)
-        doc.pdf_url = url
+        doc.pdf_url = ref
         doc.pdf_filename = uploaded.filename
         db.commit()
         db.refresh(doc)

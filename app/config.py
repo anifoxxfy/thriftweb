@@ -29,25 +29,27 @@ APP_URL = _env("APP_URL", "http://localhost:8000").rstrip("/")
 ADMIN_EMAILS = _emails("ADMIN_EMAILS")
 SELLER_EMAILS = _emails("SELLER_EMAILS")
 
-# Cloudflare R2 (S3-compatible) image and PDF storage.
-R2_ACCOUNT_ID = _env("R2_ACCOUNT_ID")
-R2_ACCESS_KEY_ID = _env("R2_ACCESS_KEY_ID")
-R2_SECRET_ACCESS_KEY = _env("R2_SECRET_ACCESS_KEY")
-R2_BUCKET = _env("R2_BUCKET")
-R2_PUBLIC_BASE_URL = _env("R2_PUBLIC_BASE_URL").rstrip("/")
+# Backblaze B2 (S3-compatible) photo and PDF storage. The bucket stays PRIVATE;
+# visitors get temporary links created by the server.
+B2_ENDPOINT = _env("B2_ENDPOINT").rstrip("/")          # e.g. https://s3.us-east-005.backblazeb2.com
+B2_BUCKET = _env("B2_BUCKET")                          # e.g. Public-photo-listing
+B2_KEY_ID = _env("B2_KEY_ID")
+B2_APPLICATION_KEY = _env("B2_APPLICATION_KEY")
 
 # Secret used by the cleanup URL that deletes old sold-listing photos (see README).
 CLEANUP_TOKEN = _env("CLEANUP_TOKEN")
 
 # Sold listings keep only their cover photo after this many days.
+# Temporary photo links last this long (7 days is the maximum B2 allows).
+PHOTO_LINK_SECONDS = 7 * 24 * 3600
 PHOTO_RETENTION_DAYS = 30
 
 # Cookies are marked Secure whenever the site is served over https (Render, custom domain).
 SECURE_COOKIES = APP_URL.startswith("https://")
 
 
-def r2_configured() -> bool:
-    return all([R2_ACCOUNT_ID, R2_ACCESS_KEY_ID, R2_SECRET_ACCESS_KEY, R2_BUCKET, R2_PUBLIC_BASE_URL])
+def storage_configured() -> bool:
+    return all([B2_ENDPOINT, B2_BUCKET, B2_KEY_ID, B2_APPLICATION_KEY])
 
 
 def auth_configured() -> bool:

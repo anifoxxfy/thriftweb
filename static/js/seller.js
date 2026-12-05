@@ -294,7 +294,7 @@ function renderListingEditor(container, existing, seller, onDone) {
         <div class="form-grid two">
           <div class="field">
             <label>Title</label>
-            <input class="input" name="title" value="${escHtml(existing?.title || "")}" placeholder="e.g. 90s Carhartt Detroit Jacket" required />
+            <input class="input" name="title" maxlength="100" value="${escHtml(existing?.title || "")}" placeholder="e.g. 90s Carhartt Detroit Jacket" required />
           </div>
           <div class="field" style="display:flex; align-items:center; gap:8px; padding-top:20px;">
             <input type="checkbox" id="rareGrailCheck" name="is_rare_grail" ${existing?.is_rare_grail ? "checked" : ""} />
@@ -380,7 +380,7 @@ function renderListingEditor(container, existing, seller, onDone) {
         <!-- Editorial Description (500-800 words) -->
         <div class="field">
           <label>Editorial Description (500–800 words recommended) · <span id="descWordCount">0</span> words</label>
-          <textarea class="textarea" name="description" id="descTextarea" rows="7" placeholder="Share provenance, fabric/stitching details, flaws, and styling notes...">${escHtml(existing?.description || "")}</textarea>
+          <textarea class="textarea" name="description" maxlength="300" id="descTextarea" rows="7" placeholder="Share provenance, fabric/stitching details, flaws, and styling notes...">${escHtml(existing?.description || "")}</textarea>
         </div>
 
         <div style="display:flex; gap:10px; flex-wrap:wrap;">

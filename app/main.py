@@ -38,6 +38,7 @@ from app.constants import (
     CONDITION_LABELS,
     FIT_PRESETS,
     MENS_CATEGORIES,
+    MAX_LISTING_PHOTOS,
     MIN_LISTING_PHOTOS,
     SHIPPING_COURIERS,
     SHOE_SIZES,
@@ -226,6 +227,7 @@ async def api_bootstrap(request: Request):
                     "accessory": ACCESSORY_SIZES,
                 },
                 "min_photos": MIN_LISTING_PHOTOS,
+                "max_photos": MAX_LISTING_PHOTOS,
                 "max_video_mb": 5,
             },
             "auth": {
@@ -352,6 +354,8 @@ async def api_create_listing(request: Request):
         if len(description) > DESCRIPTION_MAX:
             return err(f"Description can be at most {DESCRIPTION_MAX} characters.", 400)
         status = data.get("status", "active")
+        if len(photos) > MAX_LISTING_PHOTOS:
+            return err(f"A listing can have at most {MAX_LISTING_PHOTOS} photos.", 400)
         if status == "active" and len(photos) < MIN_LISTING_PHOTOS:
             return err(f"Minimum {MIN_LISTING_PHOTOS} photos are required to publish a listing (received {len(photos)}).", 400)
         photos = [media.normalize(p) for p in photos]
@@ -425,6 +429,8 @@ async def api_update_listing(request: Request):
         photos = data.get("photos", _loads(item.photos_json, []))
         photos = [media.normalize(p) for p in photos]
         status = data.get("status", item.status)
+        if len(photos) > MAX_LISTING_PHOTOS:
+            return err(f"A listing can have at most {MAX_LISTING_PHOTOS} photos.", 400)
         if status == "active" and len(photos) < MIN_LISTING_PHOTOS:
             return err(f"Minimum {MIN_LISTING_PHOTOS} photos are required for an active listing.", 400)
 

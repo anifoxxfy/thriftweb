@@ -119,7 +119,7 @@ export async function renderSellerWorkspace(root, onPreviewStorefront) {
           </div>
         </div>
         <p style="margin:0; font-size:13px; color:var(--text-secondary);">
-          Use the tabs above to manage 10+ photo listings, approve winning bids, fulfill orders across all 5 stages, schedule drops, and configure bank payouts.
+          Use the tabs above to manage listings with 2 to 10 photos, approve winning bids, fulfill orders across all 5 stages, schedule drops, and configure bank payouts.
         </p>
       </div>
     `;
@@ -272,11 +272,11 @@ function renderListingEditor(container, existing, seller, onDone) {
       </div>
 
       <form id="listingForm" style="display:flex; flex-direction:column; gap:14px;">
-        <!-- Media Uploader (Min 10 photos + 1 short video 3-5MB) -->
+        <!-- Media Uploader (2 to 10 photos + 1 short video 3-5MB) -->
         <div class="mac-card" style="padding:14px;">
           <div style="display:flex; justify-content:space-between; align-items:center; flex-wrap:wrap; gap:8px; margin-bottom:10px;">
             <div>
-              <strong>Photos (<span id="photoCountNum">${photos.length}</span> / min 10 required)</strong>
+              <strong>Photos (<span id="photoCountNum">${photos.length}</span> / 2 min · 10 max)</strong>
               <div style="font-size:11px; color:var(--text-muted);">Drag to reorder · Click ★ to set Primary Cover</div>
             </div>
             <div style="display:flex; gap:8px; flex-wrap:wrap;">
@@ -284,7 +284,6 @@ function renderListingEditor(container, existing, seller, onDone) {
                 + Upload Photos
                 <input type="file" id="photoUploadInput" accept="image/*" multiple hidden />
               </label>
-              <button type="button" class="btn btn-ghost btn-sm" id="addSamplePhotosBtn">+ Fill 10 Sample Photos (Test)</button>
             </div>
           </div>
           <div class="photo-manager-grid" id="photoManagerGrid"></div>
@@ -505,6 +504,10 @@ function renderListingEditor(container, existing, seller, onDone) {
 
   document.getElementById("photoUploadInput").addEventListener("change", async (e) => {
     for (const file of e.target.files) {
+      if (photos.length >= 10) {
+        showToast("A listing can have at most 10 photos.");
+        break;
+      }
       const fd = new FormData();
       fd.append("kind", "image");
       fd.append("file", file);
@@ -512,15 +515,6 @@ function renderListingEditor(container, existing, seller, onDone) {
       photos.push(res.url);
     }
     renderPhotos();
-  });
-
-  document.getElementById("addSamplePhotosBtn").addEventListener("click", () => {
-    const sample = state.bootstrap.listings[0]?.photos || [];
-    while (photos.length < 10 && sample.length) {
-      photos.push(sample[photos.length % sample.length]);
-    }
-    renderPhotos();
-    showToast("Sample photos added to reach 10!");
   });
 
   document.getElementById("cancelEditBtn").addEventListener("click", onDone);
